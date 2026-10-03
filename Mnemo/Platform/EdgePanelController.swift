@@ -1,4 +1,3 @@
-#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -201,4 +200,3 @@ private final class TrackingView: NSView {
         if capturesClicks { onClick?() } else { super.mouseDown(with: event) }
     }
 }
-#endif

@@ -1,7 +1,5 @@
 import SwiftUI
-#if os(macOS)
 import ServiceManagement
-#endif
 
 struct SettingsView: View {
     @EnvironmentObject private var store: ClipStore
@@ -9,19 +7,15 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.maxItems) private var maxItems = SettingsDefault.maxItems
     @AppStorage(SettingsKey.captureImages) private var captureImages = true
     @AppStorage(SettingsKey.capturePaused) private var capturePaused = false
-    @AppStorage(SettingsKey.iCloudSync) private var iCloudSync = true
     @State private var confirmingClear = false
-    #if os(macOS)
     @AppStorage(SettingsKey.panelEdge) private var panelEdge = PanelEdge.right
     @AppStorage(SettingsKey.openOnHover) private var openOnHover = true
     @AppStorage(SettingsKey.pasteOnClick) private var pasteOnClick = true
     @State private var accessibilityGranted = AutoPaste.isTrusted
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    #endif
 
     var body: some View {
         Form {
-            #if os(macOS)
             Section("Panel") {
                 Picker("Screen edge", selection: $panelEdge) {
                     Text("Left").tag(PanelEdge.left)
@@ -43,7 +37,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            #endif
             Section("History") {
                 Picker("Keep history for", selection: $retentionDays) {
                     Text("1 day").tag(1)
@@ -65,7 +58,6 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 Button("Clear History…", role: .destructive) { confirmingClear = true }
             }
-            #if os(macOS)
             Section("Capture") {
                 Toggle("Capture images", isOn: $captureImages)
                 Toggle("Pause capture", isOn: $capturePaused)
@@ -81,27 +73,17 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            #endif
-            Section("iCloud") {
-                Toggle("Sync with iCloud", isOn: $iCloudSync)
-                    .disabled(!Persistence.cloudSyncAvailable)
-                Text(syncStatus)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
             Section("Privacy") {
-                Text("Search runs entirely on this device. Mnemo never sends your clipboard to any server other than your own iCloud account.")
+                Text("Everything stays on this device. Mnemo has no network access: your clipboard is never sent anywhere.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        #if os(macOS)
         // The permission is granted in System Settings, so re-check whenever Mnemo comes back to the front.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             accessibilityGranted = AutoPaste.isTrusted
         }
-        #endif
         .onChange(of: retentionDays) { store.purge() }
         .onChange(of: maxItems) { store.purge() }
         .confirmationDialog("Delete all unpinned history?", isPresented: $confirmingClear) {
@@ -109,15 +91,7 @@ struct SettingsView: View {
         } message: {
             Text("Pinned items and snippets are kept.")
         }
-        #if os(macOS)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
-        #endif
-    }
-
-    private var syncStatus: String {
-        if !Persistence.cloudSyncAvailable { return "iCloud sync is not available in this build." }
-        if iCloudSync != store.persistence.cloudSyncActive { return "Restart Mnemo to apply this change." }
-        return iCloudSync ? "Your history and snippets sync across your Mac, iPhone and iPad." : "Data stays on this device only."
     }
 }

@@ -1,4 +1,3 @@
-#if os(macOS)
 import AppKit
 import Carbon.HIToolbox
 
@@ -20,4 +19,3 @@ final class HotKey {
                             GetApplicationEventTarget(), 0, &reference)
     }
 }
-#endif

@@ -4,13 +4,8 @@ import UniformTypeIdentifiers
 /// Remembers copied files across launches. In the sandbox a path alone is not enough: the bookmark is what
 /// lets Mnemo hand the file back to other apps later.
 enum FileBookmarks {
-    #if os(macOS)
     private static let creationOptions: URL.BookmarkCreationOptions = [.withSecurityScope, .securityScopeAllowOnlyReadAccess]
     private static let resolutionOptions: URL.BookmarkResolutionOptions = [.withSecurityScope]
-    #else
-    private static let creationOptions: URL.BookmarkCreationOptions = []
-    private static let resolutionOptions: URL.BookmarkResolutionOptions = []
-    #endif
     private static let maxThumbnailSourceBytes = 20 * 1024 * 1024
 
     static func encode(_ urls: [URL]) -> Data? {

@@ -96,7 +96,7 @@ final class ClipItem: NSManagedObject {
 }
 
 extension ClipItem {
-    // All attributes are optional or defaulted and there are no unique constraints: CloudKit requires both.
+    // Attributes are optional or defaulted so that new ones can be added by lightweight migration.
     /// Bump when the schema changes and describe the change in `makeModel(version:)`, so that
     /// `Persistence` can migrate stores written by earlier versions.
     static let modelVersion = 5

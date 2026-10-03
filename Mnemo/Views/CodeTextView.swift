@@ -1,6 +1,4 @@
 import SwiftUI
-
-#if os(macOS)
 import AppKit
 
 /// Monospaced text view with live syntax highlighting.
@@ -58,55 +56,3 @@ struct CodeTextView: NSViewRepresentable {
         }
     }
 }
-#else
-import UIKit
-
-/// Monospaced text view with live syntax highlighting.
-struct CodeTextView: UIViewRepresentable {
-    @Binding var text: String
-    var language: CodeLanguage
-    var isEditable = true
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeUIView(context: Context) -> UITextView {
-        let textView = UITextView()
-        textView.delegate = context.coordinator
-        textView.autocapitalizationType = .none
-        textView.autocorrectionType = .no
-        textView.smartQuotesType = .no
-        textView.smartDashesType = .no
-        textView.backgroundColor = .clear
-        textView.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
-        return textView
-    }
-
-    func updateUIView(_ textView: UITextView, context: Context) {
-        context.coordinator.parent = self
-        textView.isEditable = isEditable
-        let textChanged = textView.text != text
-        if textChanged { textView.text = text }
-        if textChanged || context.coordinator.highlightedLanguage != language {
-            context.coordinator.highlight(textView)
-        }
-    }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        var parent: CodeTextView
-        var highlightedLanguage: CodeLanguage?
-
-        init(_ parent: CodeTextView) { self.parent = parent }
-
-        func textViewDidChange(_ textView: UITextView) {
-            parent.text = textView.text
-            highlight(textView)
-        }
-
-        func highlight(_ textView: UITextView) {
-            SyntaxHighlighter.apply(to: textView.textStorage, language: parent.language, fontSize: 15)
-            textView.typingAttributes = [.font: SyntaxHighlighter.font(size: 15), .foregroundColor: SyntaxHighlighter.textColor]
-            highlightedLanguage = parent.language
-        }
-    }
-}
-#endif

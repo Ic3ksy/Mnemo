@@ -57,7 +57,7 @@ actor SemanticIndexer {
     }
 
     /// Catches up on items with no embedding, or one from another model, and on images whose labels are not
-    /// in the current language (first launch, model change, sync, language change).
+    /// in the current language (first launch, model change, language change).
     func indexMissing(batchSize: Int = 100) async {
         let provider = provider
         let language = LabelTranslator.targetLanguageCode

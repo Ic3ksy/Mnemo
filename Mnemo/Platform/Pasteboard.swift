@@ -1,20 +1,13 @@
 import Foundation
-#if os(macOS)
 import AppKit
-#else
-import UIKit
-#endif
 
 enum Pasteboard {
     /// Change count of our own last write, so the monitor does not re-capture it.
     static var lastOwnChangeCount = -1
-    #if os(macOS)
     /// Files currently lent to the pasteboard; access is released when something else is copied from Mnemo.
     private static var lentFiles: [URL] = []
-    #endif
 
     static func copy(_ item: ClipItem) {
-        #if os(macOS)
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         lentFiles.forEach { $0.stopAccessingSecurityScopedResource() }
@@ -37,12 +30,5 @@ enum Pasteboard {
             pasteboard.writeObjects([entry])
         }
         lastOwnChangeCount = pasteboard.changeCount
-        #else
-        if item.kind == .image, let data = item.imageData, let image = UIImage(data: data) {
-            UIPasteboard.general.image = image
-        } else {
-            UIPasteboard.general.string = item.text ?? ""
-        }
-        #endif
     }
 }

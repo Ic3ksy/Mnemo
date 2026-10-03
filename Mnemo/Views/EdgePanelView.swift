@@ -1,4 +1,3 @@
-#if os(macOS)
 import CoreData
 import SwiftUI
 
@@ -407,4 +406,3 @@ private extension View {
         }
     }
 }
-#endif

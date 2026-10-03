@@ -1,33 +1,29 @@
 # Mnemo
 
-Gestionnaire de presse-papiers pour macOS (avec compagnon iPhone/iPad). Sur Mac, l'app n'a pas d'icône
-dans le Dock : un onglet collé au bord gauche ou droit de l'écran déploie un panneau latéral. Au menu : historique avec purge
-automatique, snippets de code colorés, synchronisation iCloud et recherche sémantique locale.
+Gestionnaire de presse-papiers pour macOS. L'app n'a pas d'icône dans le Dock : un onglet collé au bord
+gauche ou droit de l'écran déploie un panneau latéral. Au menu : historique avec purge automatique,
+épinglage, snippets de code colorés, collage au clic et recherche sémantique.
+
+Tout reste sur l'appareil : l'app n'a aucun accès réseau et ne synchronise rien.
 
 ## Ouvrir le projet
 
-Ouvrir `Mnemo.xcodeproj` (Xcode 16 ou plus récent). Une seule cible multiplateforme, macOS 14+ / iOS 17+.
-Le dossier `Mnemo/` est synchronisé avec le projet : tout fichier ajouté dans le Finder est compilé.
+Ouvrir `Mnemo.xcodeproj` (Xcode 16 ou plus récent). Une seule cible, macOS 14+.
+Le dossier `Mnemo/` est lié au projet : tout fichier ajouté dans le Finder est compilé.
 
-La configuration **Debug** tourne sans compte développeur (sandbox seule, pas d'iCloud).
-La configuration **Release** active CloudKit (`MNEMO_CLOUDKIT`) et demande une signature.
+La configuration Debug tourne sans compte développeur.
 
 ## Avant de publier
 
 1. Cible Mnemo → Signing : choisir l'équipe, remplacer `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.Mnemo`).
-2. Créer le container iCloud dans le portail développeur et mettre son identifiant dans le réglage de
-   build `MNEMO_ICLOUD_CONTAINER` (préfixe `iCloud.` avec un I majuscule). Il est repris automatiquement
-   par les entitlements et par `Info.plist`.
-3. Lancer une fois l'app signée en développement pour créer le schéma CloudKit, puis le déployer en
-   production depuis CloudKit Console.
-4. Passer `aps-environment` à `production` dans `Config/*.entitlements` pour la build App Store.
-5. Ajouter l'icône dans `Assets.xcassets/AppIcon`.
+2. Ajouter l'icône dans `Assets.xcassets/AppIcon`.
+3. Ajouter une page de mentions pour les licences des modèles (voir plus bas).
 
 ## Architecture
 
 | Dossier | Rôle |
 | --- | --- |
-| `Model/` | Entité Core Data `ClipItem` (modèle défini en code) et `NSPersistentCloudKitContainer` |
+| `Model/` | Entité Core Data `ClipItem` (modèle défini en code, migrations dans `Persistence`) |
 | `Services/` | `ClipStore` : capture, déduplication, épinglage, snippets, purge |
 | `Platform/` | Panneau latéral (`EdgePanelController`), surveillance du presse-papiers, raccourci ⌃⌥⌘V, fenêtres |
 | `AI/` | Embeddings, description des images (Vision), classement hybride mot-clé + sémantique |

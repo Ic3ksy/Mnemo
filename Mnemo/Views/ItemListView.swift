@@ -84,7 +84,7 @@ private struct RecentItemsList: View {
     private let loadMore: () -> Void
 
     init(filter: LibraryFilter, limit: Int, selection: Binding<NSManagedObjectID?>, loadMore: @escaping () -> Void) {
-        // fetchLimit keeps large (and CloudKit-synced) libraries cheap to display.
+        // fetchLimit keeps large libraries cheap to display.
         let request = ClipItem.request()
         request.predicate = filter.predicate
         request.sortDescriptors = ClipItem.listOrder

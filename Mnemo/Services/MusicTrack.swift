@@ -1,8 +1,6 @@
 import CoreData
 import Foundation
-#if os(macOS)
 import iTunesLibrary
-#endif
 
 /// A song copied from the Music app, read from the metadata Music puts on the pasteboard next to the text.
 struct MusicTrack {
@@ -52,14 +50,10 @@ struct MusicTrack {
 
     /// Cover art from the local Music library. Nothing is fetched from the network.
     func artworkThumbnail() -> Data? {
-        #if os(macOS)
         guard let persistentID, let id = UInt64(persistentID, radix: 16),
               let library = try? ITLibrary(apiVersion: "1.1"),
               let item = library.allMediaItems.first(where: { $0.persistentID.uint64Value == id }),
               let data = item.artwork?.imageData else { return nil }
         return ImageCoding.thumbnailJPEG(from: data, maxPixel: 240)
-        #else
-        return nil
-        #endif
     }
 }

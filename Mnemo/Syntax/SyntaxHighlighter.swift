@@ -1,13 +1,5 @@
 import SwiftUI
-#if os(macOS)
 import AppKit
-typealias PlatformColor = NSColor
-typealias PlatformFont = NSFont
-#else
-import UIKit
-typealias PlatformColor = UIColor
-typealias PlatformFont = UIFont
-#endif
 
 /// Small regex-based highlighter: one alternation per language so comments, strings, numbers and
 /// identifiers are tokenised in a single left-to-right pass (a `//` inside a string stays a string).
@@ -15,7 +7,7 @@ enum SyntaxHighlighter {
     enum Token {
         case comment, string, number, keyword, type
 
-        var color: PlatformColor {
+        var color: NSColor {
             switch self {
             case .comment: .systemGray
             case .string: .systemRed
@@ -26,13 +18,9 @@ enum SyntaxHighlighter {
         }
     }
 
-    #if os(macOS)
-    static let textColor = PlatformColor.labelColor
-    #else
-    static let textColor = PlatformColor.label
-    #endif
+    static let textColor = NSColor.labelColor
 
-    static func font(size: CGFloat) -> PlatformFont {
+    static func font(size: CGFloat) -> NSFont {
         .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 

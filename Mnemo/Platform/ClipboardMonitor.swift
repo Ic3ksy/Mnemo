@@ -1,4 +1,3 @@
-#if os(macOS)
 import AppKit
 import UniformTypeIdentifiers
 
@@ -74,4 +73,3 @@ final class ClipboardMonitor {
         (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.conforms(to: .image) == true
     }
 }
-#endif

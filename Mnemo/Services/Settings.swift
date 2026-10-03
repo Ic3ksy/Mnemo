@@ -5,7 +5,6 @@ enum SettingsKey {
     static let maxItems = "maxItems"
     static let captureImages = "captureImages"
     static let capturePaused = "capturePaused"
-    static let iCloudSync = "iCloudSyncEnabled"
     static let panelEdge = "panelEdge"
     static let openOnHover = "openOnHover"
     static let pasteOnClick = "pasteOnClick"
@@ -24,7 +23,5 @@ extension UserDefaults {
     var capturePaused: Bool { bool(forKey: SettingsKey.capturePaused) }
     var pasteOnClick: Bool { object(forKey: SettingsKey.pasteOnClick) as? Bool ?? true }
     var openOnHover: Bool { object(forKey: SettingsKey.openOnHover) as? Bool ?? true }
-    #if os(macOS)
     var panelEdge: PanelEdge { string(forKey: SettingsKey.panelEdge).flatMap(PanelEdge.init(rawValue:)) ?? .right }
-    #endif
 }

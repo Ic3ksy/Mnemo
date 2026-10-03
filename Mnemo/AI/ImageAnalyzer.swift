@@ -54,7 +54,7 @@ enum LabelTranslator {
     /// › Translation Languages), or the system is too old.
     static func translate(_ labels: String) async -> String? {
         guard targetLanguageCode != sourceLanguageCode, !labels.isEmpty else { return nil }
-        if #available(macOS 26.0, iOS 26.0, *) {
+        if #available(macOS 26.0, *) {
             // Translating the whole list at once gives the words context ("cloudy" next to "sky").
             let session = TranslationSession(installedSource: Locale.Language(identifier: sourceLanguageCode),
                                              target: targetLanguage)
