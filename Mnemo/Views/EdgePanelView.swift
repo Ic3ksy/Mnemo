@@ -5,7 +5,6 @@ import SwiftUI
 struct EdgePanelView: View {
     @EnvironmentObject private var state: EdgePanelState
 
-    // The content is anchored to the side that moves, so it slides out from the screen edge.
     private var alignment: Alignment { state.edge == .right ? .leading : .trailing }
 
     var body: some View {
@@ -15,6 +14,8 @@ struct EdgePanelView: View {
                     .frame(width: EdgePanelController.openWidth)
                     .frame(maxHeight: .infinity)
                     .panelGlass(in: shape(radius: 20))
+                    // Slides out past the screen edge; the window clips whatever is beyond it.
+                    .offset(x: state.isPresented ? 0 : (state.edge == .right ? 1 : -1) * (EdgePanelController.openWidth + 24))
             } else {
                 shape(radius: 9)
                     .fill(.black)
@@ -22,6 +23,7 @@ struct EdgePanelView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        .animation(.easeInOut(duration: EdgePanelController.slideDuration), value: state.isPresented)
     }
 
     /// Rounded on the inner side only; the outer side sits flush against the screen edge.

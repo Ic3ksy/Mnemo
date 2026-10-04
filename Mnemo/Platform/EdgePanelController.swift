@@ -9,7 +9,10 @@ enum PanelEdge: String, CaseIterable, Identifiable {
 
 @MainActor
 final class EdgePanelState: ObservableObject {
+    /// The window is at its open size and the panel content exists.
     @Published var isOpen = false
+    /// The content is slid into view. It trails `isOpen` on opening and leads it on closing.
+    @Published var isPresented = false
     @Published var edge = UserDefaults.standard.panelEdge
 }
 
@@ -22,11 +25,13 @@ final class EdgePanelController {
     static let openWidth: CGFloat = 360
     private static let maxOpenHeight: CGFloat = 720
     private static let closeDelay: TimeInterval = 0.45
+    static let slideDuration: TimeInterval = 0.22
 
     let state = EdgePanelState()
     private var panel: Panel?
     private var clickMonitor: Any?
     private var pendingClose: DispatchWorkItem?
+    private var finishClose: DispatchWorkItem?
     private var didRequestAccess = false
 
     func install(store: ClipStore) {
@@ -72,32 +77,47 @@ final class EdgePanelController {
         if state.isOpen { close() } else { open(makeKey: true) }
     }
 
+    // The window itself is never animated: resizing it while SwiftUI lays the content out again made text
+    // spill outside the glass. It jumps to its open size, and the content slides in and out inside it.
+
     /// `makeKey` gives the search field keyboard focus. Hover-opening leaves the focus with the user's app.
     func open(makeKey: Bool) {
         guard let panel else { return }
         pendingClose?.cancel()
+        finishClose?.cancel()
+        finishClose = nil
         if !state.isOpen {
             state.isOpen = true
             (panel.contentView as? TrackingView)?.capturesClicks = false
-            animate(to: frame(open: true))
+            panel.setFrame(frame(open: true), display: true)
+        }
+        if clickMonitor == nil {
             clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 Task { @MainActor in self?.close(completion: nil) }
             }
+        }
+        // On the next turn, so the content is first laid out off screen and then animates in.
+        DispatchQueue.main.async { [state] in
+            if state.isOpen { state.isPresented = true }
         }
         if makeKey { panel.makeKey() }
     }
 
     func close(completion: (@MainActor @Sendable () -> Void)? = nil) {
-        guard let panel, state.isOpen else {
+        guard let panel, state.isOpen, finishClose == nil else {
             completion?()
             return
         }
         pendingClose?.cancel()
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
-        animate(to: frame(open: false)) { [weak self] in
-            self?.state.isOpen = false
+        state.isPresented = false
+        let finish = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.finishClose = nil
+            self.state.isOpen = false
             (panel.contentView as? TrackingView)?.capturesClicks = true
+            panel.setFrame(self.frame(open: false), display: true)
             if panel.isKeyWindow {
                 // Taking the panel off screen for an instant is what hands the keyboard back to the user's app.
                 panel.orderOut(nil)
@@ -105,6 +125,8 @@ final class EdgePanelController {
             }
             completion?()
         }
+        finishClose = finish
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.slideDuration, execute: finish)
     }
 
     /// Closes the panel and pastes the current clipboard into the app the user was working in.
@@ -129,7 +151,7 @@ final class EdgePanelController {
     }
 
     private func scheduleClose() {
-        guard state.isOpen else { return }
+        guard state.isOpen, finishClose == nil else { return }
         pendingClose?.cancel()
         let work = DispatchWorkItem { [weak self] in
             // Resizing fires spurious exit events, so trust the pointer position rather than the event.
@@ -158,14 +180,6 @@ final class EdgePanelController {
         let size = open ? NSSize(width: Self.openWidth, height: min(Self.maxOpenHeight, visible.height - 40)) : Self.tabSize
         let x = state.edge == .left ? visible.minX : visible.maxX - size.width
         return NSRect(x: x, y: visible.midY - size.height / 2, width: size.width, height: size.height)
-    }
-
-    private func animate(to frame: NSRect, completion: (@MainActor @Sendable () -> Void)? = nil) {
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            panel?.animator().setFrame(frame, display: true)
-        }, completionHandler: { Task { @MainActor in completion?() } })
     }
 
     private final class Panel: NSPanel {
