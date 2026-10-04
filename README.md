@@ -16,8 +16,7 @@ La configuration Debug tourne sans compte développeur.
 ## Avant de publier
 
 1. Cible Mnemo → Signing : choisir l'équipe, remplacer `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.Mnemo`).
-2. Ajouter l'icône dans `Assets.xcassets/AppIcon`.
-3. Ajouter une page de mentions pour les licences des modèles (voir plus bas).
+2. Ajouter une page de mentions pour les licences des modèles (voir plus bas).
 
 ## Architecture
 
@@ -53,5 +52,7 @@ du tokenizer. Ils sont régénérables avec `Tools/convert_clip.py` (voir l'en-t
 | --- | --- | --- |
 | `MnemoTextEncoder.mlpackage`, `clip-vocab.txt` | `sentence-transformers/clip-ViT-B-32-multilingual-v1` | Apache 2.0 |
 | `MnemoImageEncoder.mlpackage` | `openai/clip-vit-base-patch32` | MIT |
+
+L'icône est dessinée par `Tools/make_icon.swift`, qui régénère toutes les tailles du catalogue.
 
 Ces licences demandent de conserver leur notice : prévoir une page de mentions dans l'app avant publication.
