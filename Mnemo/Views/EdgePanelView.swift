@@ -58,13 +58,22 @@ private struct EdgePanelContent: View {
                 .padding(7)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
 
-                Picker("Filter", selection: $filter) {
-                    ForEach(LibraryFilter.allCases) { filter in
-                        Image(systemName: filter.symbol).help(filter.title).tag(filter)
+                // Hand-made tabs: a segmented picker cannot tint each segment with its own colour.
+                HStack(spacing: 4) {
+                    ForEach(LibraryFilter.allCases) { tab in
+                        Button { filter = tab } label: {
+                            Image(systemName: tab.symbol)
+                                .foregroundStyle(tab.color)
+                                .frame(maxWidth: .infinity, minHeight: 26)
+                                .background(tab.color.opacity(filter == tab ? 0.22 : 0), in: RoundedRectangle(cornerRadius: 7))
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(tab.color.opacity(filter == tab ? 0.5 : 0)))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(tab.title)
+                        .accessibilityLabel(tab.title)
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
             .padding(10)
             Divider()

@@ -1,7 +1,7 @@
 # Mnemo
 
 Gestionnaire de presse-papiers pour macOS. L'app n'a pas d'icône dans le Dock : un onglet collé au bord
-gauche ou droit de l'écran déploie un panneau latéral. Au menu : historique avec purge automatique,
+gauche ou droit de l'écran déploie un panneau latéral. Au menu : historique conservé sans limite (seules les images sont purgées automatiquement),
 épinglage, snippets de code colorés, collage au clic et recherche sémantique.
 
 Tout reste sur l'appareil : l'app n'a aucun accès réseau et ne synchronise rien.
@@ -34,7 +34,7 @@ La configuration Debug tourne sans compte développeur.
 
 La recherche combine trois signaux, tous calculés sur l'appareil (`Mnemo/AI/`) :
 
-- **Mots-clés** sur le texte, le titre, et pour les images les étiquettes Vision et le texte reconnu (OCR).
+- **Mots-clés** sur tout l'historique : texte, titre, et pour les images les étiquettes Vision et le texte reconnu (OCR).
 - **Images : CLIP multilingue** (Core ML). La requête, dans une cinquantaine de langues, est comparée
   directement au contenu visuel : « nuages » ou « Wolken » retrouvent une photo de ciel.
 - **Texte : embeddings de phrases du système.** Un espace vectoriel par langue, donc la proximité de sens

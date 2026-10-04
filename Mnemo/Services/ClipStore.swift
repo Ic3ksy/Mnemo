@@ -169,7 +169,7 @@ final class ClipStore: ObservableObject {
     /// Removes everything that purging is allowed to remove, regardless of age.
     func clearHistory() {
         let request = ClipItem.request()
-        request.predicate = Self.purgeablePredicate
+        request.predicate = Self.clearablePredicate
         (try? context.fetch(request))?.forEach(context.delete)
         save()
     }
@@ -184,9 +184,12 @@ final class ClipStore: ObservableObject {
 
     // MARK: Purge
 
-    static let purgeablePredicate = NSPredicate(format: "isPinned == NO AND kindRaw != %@", ClipKind.snippet.rawValue)
+    /// What "clear history" removes: everything but pinned items and snippets.
+    static let clearablePredicate = NSPredicate(format: "isPinned == NO AND kindRaw != %@", ClipKind.snippet.rawValue)
+    /// What the automatic purge may remove. Only pictures: they are what takes space, text is kept for good.
+    static let purgeablePredicate = NSPredicate(format: "isPinned == NO AND kindRaw == %@", ClipKind.image.rawValue)
 
-    /// Deletes unpinned history older than the retention period, then trims to the item limit.
+    /// Deletes unpinned images older than the retention period, then trims them to the image limit.
     func purge(now: Date = Date()) {
         let days = defaults.retentionDays
         if days > 0, let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: now) {

@@ -38,7 +38,7 @@ struct SettingsView: View {
                 }
             }
             Section("History") {
-                Picker("Keep history for", selection: $retentionDays) {
+                Picker("Keep images for", selection: $retentionDays) {
                     Text("1 day").tag(1)
                     Text("7 days").tag(7)
                     Text("30 days").tag(30)
@@ -46,14 +46,14 @@ struct SettingsView: View {
                     Text("1 year").tag(365)
                     Text("Forever").tag(0)
                 }
-                Picker("Maximum items", selection: $maxItems) {
+                Picker("Maximum images", selection: $maxItems) {
                     Text("100").tag(100)
                     Text("500").tag(500)
                     Text("1,000").tag(1000)
                     Text("5,000").tag(5000)
                     Text("Unlimited").tag(0)
                 }
-                Text("Pinned items and snippets are never removed automatically.")
+                Text("Only images are removed automatically. Text, links, files and songs are kept until you delete them, and pinned images are never removed.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button("Clear History…", role: .destructive) { confirmingClear = true }

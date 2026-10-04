@@ -3,33 +3,19 @@ import CoreData
 
 /// Pure ranking logic, kept free of Core Data so it can be tested in isolation.
 enum SemanticRanker {
-    struct Document {
-        let text: String
-        let embedding: Embedding?
-    }
-
     /// How far above the average similarity of its space a document must be to count as related.
     static let minimumZScore: Float = 1.3
     static let minimumSampleForZScore = 8
 
-    /// Returns indices of matching documents, best first. Keyword matches always outrank semantic ones.
-    static func rank(query: String, queryEmbeddings: [Embedding], documents: [Document]) -> [Int] {
-        let tokens = fold(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
-        guard !tokens.isEmpty else { return [] }
-
+    /// Scores of the documents related to the query, by index. Unrelated documents are absent.
+    static func scores(queryEmbeddings: [Embedding], documents: [Embedding?]) -> [Int: Float] {
         var scores = [Int: Float]()
-        for (index, document) in documents.enumerated() {
-            let text = fold(document.text)
-            if tokens.allSatisfy(text.contains) { scores[index] = 100 }
-        }
-
         for queryEmbedding in queryEmbeddings {
             let members = documents.indices.filter {
-                documents[$0].embedding?.space == queryEmbedding.space
-                    && documents[$0].embedding?.vector.count == queryEmbedding.vector.count
+                documents[$0]?.space == queryEmbedding.space && documents[$0]?.vector.count == queryEmbedding.vector.count
             }
             guard !members.isEmpty else { continue }
-            let similarities = members.map { cosine(queryEmbedding.vector, documents[$0].embedding!.vector) }
+            let similarities = members.map { cosine(queryEmbedding.vector, documents[$0]!.vector) }
             let mean = similarities.reduce(0, +) / Float(similarities.count)
             let variance = similarities.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Float(similarities.count)
             let deviation = variance.squareRoot()
@@ -41,12 +27,7 @@ enum SemanticRanker {
                 scores[index] = (scores[index] ?? 0) + z
             }
         }
-        // Ties keep the incoming (most recent first) order.
-        return scores.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
-    }
-
-    static func fold(_ string: String) -> String {
-        string.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        return scores
     }
 
     static func cosine(_ a: [Float], _ b: [Float]) -> Float {
@@ -57,29 +38,67 @@ enum SemanticRanker {
 }
 
 enum SearchEngine {
-    static let candidateLimit = 5000
+    /// Semantic search compares the query with this many of the most recent items; keyword search has no limit.
+    static let semanticCandidateLimit = 20_000
     static let resultLimit = 200
 
-    /// Hybrid keyword + semantic search over the most recent items in `filter` (all items when nil).
+    /// Hybrid search over the items in `filter` (all items when nil): keyword matches first, across the
+    /// whole history, then items that are close in meaning.
     static func search(_ query: String, filter: LibraryFilter?, container: NSPersistentContainer,
                        provider: EmbeddingProvider) async -> [NSManagedObjectID] {
+        let tokens = query.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard !tokens.isEmpty else { return [] }
         let context = container.newBackgroundContext()
         return await context.perform {
-            let request = ClipItem.request()
-            request.predicate = filter?.predicate
-            request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
-            request.fetchLimit = candidateLimit
-            guard let items = try? context.fetch(request) else { return [] }
+            let newestFirst = [NSSortDescriptor(key: "createdAt", ascending: false)]
 
-            let documents = items.map { item -> SemanticRanker.Document in
-                var embedding: Embedding?
-                if let data = item.embedding, let space = item.embeddingSpace {
-                    embedding = Embedding(space: space, vector: Embedding.vector(from: data))
-                }
-                return .init(text: item.searchableText, embedding: embedding)
+            // Keywords are matched by SQLite, so nothing but the matching ids is loaded.
+            let keywordRequest = NSFetchRequest<NSManagedObjectID>(entityName: ClipItem.entityName)
+            keywordRequest.resultType = .managedObjectIDResultType
+            let matchesAllTokens = tokens.map {
+                NSPredicate(format: "title CONTAINS[cd] %@ OR text CONTAINS[cd] %@ OR analysisText CONTAINS[cd] %@", $0, $0, $0)
             }
-            let ranked = SemanticRanker.rank(query: query, queryEmbeddings: provider.embedQuery(query), documents: documents)
-            return ranked.prefix(resultLimit).map { items[$0].objectID }
+            keywordRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: matchesAllTokens + [filter?.predicate].compactMap { $0 })
+            keywordRequest.sortDescriptors = newestFirst
+            keywordRequest.fetchLimit = resultLimit
+            let keywordHits = (try? context.fetch(keywordRequest)) ?? []
+
+            // Only the embeddings are fetched: loading whole items would pull in their images.
+            let objectID = NSExpressionDescription()
+            objectID.name = "objectID"
+            objectID.expression = NSExpression.expressionForEvaluatedObject()
+            objectID.expressionResultType = .objectIDAttributeType
+            let embeddingRequest = NSFetchRequest<NSDictionary>(entityName: ClipItem.entityName)
+            embeddingRequest.resultType = .dictionaryResultType
+            embeddingRequest.propertiesToFetch = [objectID, "embedding", "embeddingSpace"]
+            embeddingRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates:
+                [NSPredicate(format: "embedding != nil AND embeddingSpace != nil")] + [filter?.predicate].compactMap { $0 })
+            embeddingRequest.sortDescriptors = newestFirst
+            embeddingRequest.fetchLimit = semanticCandidateLimit
+            let rows = (try? context.fetch(embeddingRequest)) ?? []
+
+            var ids = [NSManagedObjectID]()
+            var documents = [Embedding?]()
+            for row in rows {
+                guard let id = row["objectID"] as? NSManagedObjectID, let data = row["embedding"] as? Data,
+                      let space = row["embeddingSpace"] as? String else { continue }
+                ids.append(id)
+                documents.append(Embedding(space: space, vector: Embedding.vector(from: data)))
+            }
+            let scores = SemanticRanker.scores(queryEmbeddings: provider.embedQuery(query), documents: documents)
+            var semantic = [NSManagedObjectID: Float]()
+            for (index, score) in scores { semantic[ids[index]] = score }
+
+            // Keyword matches lead, the most related first; then the purely semantic ones. Ties keep recency order.
+            let position = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($1, $0) })
+            let keywordSet = Set(keywordHits)
+            let leading = keywordHits.enumerated()
+                .sorted { (semantic[$0.element] ?? 0, -$0.offset) > (semantic[$1.element] ?? 0, -$1.offset) }
+                .map(\.element)
+            let related = semantic.filter { !keywordSet.contains($0.key) }
+                .sorted { ($0.value, -(position[$0.key] ?? 0)) > ($1.value, -(position[$1.key] ?? 0)) }
+                .map(\.key)
+            return Array((leading + related).prefix(resultLimit))
         }
     }
 }

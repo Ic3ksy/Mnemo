@@ -16,7 +16,7 @@ enum SettingsDefault {
 }
 
 extension UserDefaults {
-    /// 0 means "keep forever".
+    /// Retention applies to images only. 0 means "keep forever".
     var retentionDays: Int { object(forKey: SettingsKey.retentionDays) as? Int ?? SettingsDefault.retentionDays }
     var maxItems: Int { object(forKey: SettingsKey.maxItems) as? Int ?? SettingsDefault.maxItems }
     var captureImages: Bool { object(forKey: SettingsKey.captureImages) as? Bool ?? true }

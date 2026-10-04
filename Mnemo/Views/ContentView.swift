@@ -11,7 +11,12 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(LibraryFilter.allCases, selection: $filter) { filter in
-                Label(filter.title, systemImage: filter.symbol).tag(filter)
+                Label {
+                    Text(filter.title)
+                } icon: {
+                    Image(systemName: filter.symbol).foregroundStyle(filter.color)
+                }
+                .tag(filter)
             }
             .navigationTitle("Mnemo")
             .navigationSplitViewColumnWidth(min: 150, ideal: 170)

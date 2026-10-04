@@ -24,3 +24,19 @@ extension ClipItem {
         }
     }
 }
+
+extension LibraryFilter {
+    /// Same colours as the entries each filter shows; the two cross-kind filters get their own.
+    var color: Color {
+        switch self {
+        case .history: .primary
+        case .pinned: .yellow
+        case .text: .blue
+        case .links: .green
+        case .images: .pink
+        case .files: .orange
+        case .audio: .red
+        case .snippets: .teal
+        }
+    }
+}
