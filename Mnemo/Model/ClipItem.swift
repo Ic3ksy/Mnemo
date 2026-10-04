@@ -51,9 +51,28 @@ final class ClipItem: NSManagedObject {
         set { kindRaw = newValue.rawValue }
     }
 
+    private static let automaticPrefix = "auto:"
+
+    /// Setting a language pins it; see `isLanguageAutomatic` for snippets that follow their content.
     var codeLanguage: CodeLanguage? {
-        get { language.flatMap(CodeLanguage.init(rawValue:)) }
+        get {
+            guard let language else { return nil }
+            let name = language.hasPrefix(Self.automaticPrefix) ? String(language.dropFirst(Self.automaticPrefix.count)) : language
+            return CodeLanguage(rawValue: name)
+        }
         set { language = newValue?.rawValue }
+    }
+
+    /// Whether the language is guessed from the text rather than chosen. Stored in `language` as "auto:<guess>".
+    var isLanguageAutomatic: Bool {
+        language?.hasPrefix(Self.automaticPrefix) == true
+    }
+
+    /// Switches the item to automatic detection, or refreshes the guess after its text changed.
+    func detectLanguage() {
+        let guess = CodeLanguage.detect(text ?? "", includingProse: true) ?? .plain
+        let value = Self.automaticPrefix + guess.rawValue
+        if language != value { language = value }
     }
 
     var pasteboardExtras: [String: Data] {

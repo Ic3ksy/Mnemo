@@ -105,9 +105,12 @@ struct ItemDetailView: View {
                 TextField("Title", text: binding(\.title))
                     .textFieldStyle(.plain)
                     .font(.headline)
-                Picker("Language", selection: Binding(get: { item.codeLanguage ?? .plain },
-                                                      set: { item.codeLanguage = $0 })) {
-                    ForEach(CodeLanguage.allCases) { Text($0.displayName).tag($0) }
+                Picker("Language", selection: languageChoice) {
+                    // nil is "guess from the content"; the label shows the current guess.
+                    Text(item.isLanguageAutomatic ? "Auto · \((item.codeLanguage ?? .plain).displayName)" : "Auto-detect")
+                        .tag(CodeLanguage?.none)
+                    Divider()
+                    ForEach(CodeLanguage.allCases) { Text($0.displayName).tag(CodeLanguage?.some($0)) }
                 }
                 .labelsHidden()
                 .fixedSize()
@@ -124,7 +127,18 @@ struct ItemDetailView: View {
         }
     }
 
+    private var languageChoice: Binding<CodeLanguage?> {
+        Binding(get: { item.isLanguageAutomatic ? nil : (item.codeLanguage ?? .plain) },
+                set: { choice in
+                    if let choice { item.codeLanguage = choice } else { item.detectLanguage() }
+                })
+    }
+
     private func binding(_ keyPath: ReferenceWritableKeyPath<ClipItem, String?>) -> Binding<String> {
-        Binding(get: { item[keyPath: keyPath] ?? "" }, set: { item[keyPath: keyPath] = $0 })
+        Binding(get: { item[keyPath: keyPath] ?? "" }, set: {
+            item[keyPath: keyPath] = $0
+            // Keep the guess in step with the code as it is typed or pasted.
+            if keyPath == \ClipItem.text, item.isLanguageAutomatic { item.detectLanguage() }
+        })
     }
 }

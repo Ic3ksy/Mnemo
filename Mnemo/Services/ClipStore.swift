@@ -129,21 +129,24 @@ final class ClipStore: ObservableObject {
     // MARK: Snippets
 
     @discardableResult
-    func newSnippet(title: String = "Untitled Snippet", code: String = "", language: CodeLanguage = .swift) -> ClipItem {
+    /// Without an explicit `language` the snippet guesses it from its content, and keeps guessing as it is edited.
+    func newSnippet(title: String = "Untitled Snippet", code: String = "", language: CodeLanguage? = nil) -> ClipItem {
         let item = newItem(hash: nil, source: nil)
         item.kind = .snippet
         item.title = title
         item.text = code
-        item.codeLanguage = language
+        if let language {
+            item.codeLanguage = language
+        } else {
+            item.detectLanguage()
+        }
         save()
         return item
     }
 
     @discardableResult
     func saveAsSnippet(_ source: ClipItem) -> ClipItem {
-        newSnippet(title: String(source.displayTitle.prefix(60)),
-                   code: source.text ?? "",
-                   language: source.codeLanguage ?? CodeLanguage.detect(source.text ?? "") ?? .plain)
+        newSnippet(title: String(source.displayTitle.prefix(60)), code: source.text ?? "")
     }
 
     /// Persists edits made to a snippet and refreshes its embedding.
