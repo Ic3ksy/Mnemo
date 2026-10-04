@@ -16,7 +16,6 @@ La configuration Debug tourne sans compte développeur.
 ## Avant de publier
 
 1. Cible Mnemo → Signing : choisir l'équipe, remplacer `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.Mnemo`).
-2. Ajouter une page de mentions pour les licences des modèles (voir plus bas).
 
 ## Architecture
 
@@ -55,4 +54,5 @@ du tokenizer. Ils sont régénérables avec `Tools/convert_clip.py` (voir l'en-t
 
 L'icône est dessinée par `Tools/make_icon.swift`, qui régénère toutes les tailles du catalogue.
 
-Ces licences demandent de conserver leur notice : prévoir une page de mentions dans l'app avant publication.
+Ces licences demandent de conserver leur notice : l'app les affiche dans Réglages › About › Acknowledgements
+(textes dans `Mnemo/Resources/Licenses/`). Toute nouvelle dépendance embarquée doit y être ajoutée.

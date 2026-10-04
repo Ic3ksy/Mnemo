@@ -8,11 +8,14 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.captureImages) private var captureImages = true
     @AppStorage(SettingsKey.capturePaused) private var capturePaused = false
     @State private var confirmingClear = false
+    @State private var showingAcknowledgements = false
     @AppStorage(SettingsKey.panelEdge) private var panelEdge = PanelEdge.right
     @AppStorage(SettingsKey.openOnHover) private var openOnHover = true
     @AppStorage(SettingsKey.pasteOnClick) private var pasteOnClick = true
     @State private var accessibilityGranted = AutoPaste.isTrusted
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 
     var body: some View {
         Form {
@@ -78,7 +81,12 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section("About") {
+                LabeledContent("Version", value: Self.version)
+                Button("Acknowledgements…") { showingAcknowledgements = true }
+            }
         }
+        .sheet(isPresented: $showingAcknowledgements) { AcknowledgementsView() }
         .formStyle(.grouped)
         // The permission is granted in System Settings, so re-check whenever Mnemo comes back to the front.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
