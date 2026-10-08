@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleMusicUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mnemo shows the cover art of songs you copy from Music."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mnemo affiche la pochette des morceaux que vous copiez depuis Musique."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

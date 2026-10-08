@@ -25,13 +25,6 @@ struct ItemListView: View {
                 searchResults
             }
         }
-        .contextMenu(forSelectionType: NSManagedObjectID.self) { ids in
-            if let item = ids.first.flatMap(item(for:)) {
-                ItemActions(item: item) { selection = nil }
-            }
-        } primaryAction: { ids in
-            if let item = ids.first.flatMap(item(for:)) { store.copyToPasteboard(item) }
-        }
         .onChange(of: filter) { limit = Self.pageSize }
         .task(id: "\(filter.rawValue)|\(trimmedQuery)") { await runSearch() }
     }
@@ -46,11 +39,7 @@ struct ItemListView: View {
                 ContentUnavailableView.search(text: trimmedQuery)
             }
         } else {
-            List(selection: $selection) {
-                ForEach(items, id: \.objectID) { item in
-                    ItemRow(item: item).tag(item.objectID)
-                }
-            }
+            CardList(items: items, selection: $selection)
         }
     }
 
@@ -99,71 +88,86 @@ private struct RecentItemsList: View {
         if items.isEmpty {
             ContentUnavailableView("Nothing Here Yet", systemImage: "tray")
         } else {
-            let firstUnpinned = items.first?.isPinned == true ? items.first { !$0.isPinned }?.objectID : nil
-            List(selection: $selection) {
-                ForEach(items, id: \.objectID) { item in
-                    if item.objectID == firstUnpinned {
-                        Divider()
-                    }
-                    ItemRow(item: item).tag(item.objectID)
-                }
-                if items.count >= limit {
-                    Button("Load More", action: loadMore)
-                        .frame(maxWidth: .infinity)
-                }
-            }
+            CardList(items: Array(items), selection: $selection, separatesPinned: true,
+                     loadMore: items.count >= limit ? loadMore : nil)
         }
     }
 }
 
-struct ItemRow: View {
-    @ObservedObject var item: ClipItem
+/// The edge panel's cards, in a column. Click selects, double-click or Return copies, arrows move the selection.
+private struct CardList: View {
+    let items: [ClipItem]
+    @Binding var selection: NSManagedObjectID?
+    var separatesPinned = false
+    var loadMore: (() -> Void)?
+    @EnvironmentObject private var store: ClipStore
 
     var body: some View {
-        HStack(spacing: 10) {
-            icon.frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.displayTitle)
-                    .lineLimit(2)
-                    .font(item.codeLanguage == nil ? .body : .system(.callout, design: .monospaced))
-                HStack(spacing: 4) {
-                    if item.isPinned {
-                        Image(systemName: "pin.fill").foregroundStyle(.orange)
+        // Light separator between the pinned block and the rest.
+        let firstUnpinned = separatesPinned && items.first?.isPinned == true ? items.first { !$0.isPinned }?.objectID : nil
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(items, id: \.objectID) { item in
+                            if item.objectID == firstUnpinned {
+                                Divider().padding(.horizontal, 6)
+                            }
+                            LibraryCard(item: item, contentWidth: geometry.size.width - 36, selection: $selection)
+                                .id(item.objectID)
+                        }
+                        if let loadMore {
+                            Button("Load More", action: loadMore)
+                                .padding(.vertical, 4)
+                        }
                     }
-                    if item.kind == .files {
-                        Text("\(item.filePaths.count) files")
-                    }
-                    if let language = item.codeLanguage, language != .plain {
-                        Text(language.displayName)
-                    }
-                    if let source = item.sourceApp {
-                        Text(source)
-                    }
-                    if let date = item.createdAt {
-                        Text(date, format: .relative(presentation: .named))
-                    }
+                    .padding(10)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                // Also brings an item revealed from the edge panel into view.
+                .onChange(of: selection) { _, id in
+                    if let id { proxy.scrollTo(id) }
+                }
+                .focusable()
+                .focusEffectDisabled()
+                .onKeyPress(.upArrow) { move(by: -1) }
+                .onKeyPress(.downArrow) { move(by: 1) }
+                .onKeyPress(.return) {
+                    guard let item = items.first(where: { $0.objectID == selection }) else { return .ignored }
+                    store.copyToPasteboard(item)
+                    return .handled
+                }
             }
         }
-        .padding(.vertical, 2)
     }
 
-    @ViewBuilder
-    private var icon: some View {
-        if item.kind != .text, let data = item.thumbnailData, let image = ImageCoding.cgImage(from: data) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 36, height: 36)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-        } else {
-            Image(systemName: item.kindSymbol)
-                .font(.title3)
-                .foregroundStyle(item.kindColor)
-        }
+    private func move(by offset: Int) -> KeyPress.Result {
+        guard !items.isEmpty else { return .ignored }
+        let current = items.firstIndex { $0.objectID == selection }
+        let index = min(max((current ?? (offset > 0 ? -1 : items.count)) + offset, 0), items.count - 1)
+        selection = items[index].objectID
+        return .handled
+    }
+}
+
+private struct LibraryCard: View {
+    @ObservedObject var item: ClipItem
+    let contentWidth: CGFloat
+    @Binding var selection: NSManagedObjectID?
+    @EnvironmentObject private var store: ClipStore
+    @State private var isHovered = false
+
+    var body: some View {
+        ClipCard(item: item, contentWidth: max(contentWidth, 120), isHovered: isHovered, isSelected: selection == item.objectID)
+            .onTapGesture { selection = item.objectID }
+            // Simultaneous, so selecting does not wait to see whether a second click follows.
+            .simultaneousGesture(TapGesture(count: 2).onEnded { store.copyToPasteboard(item) })
+            .onHover { isHovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: isHovered)
+            .contextMenu {
+                ItemActions(item: item) {
+                    if selection == item.objectID { selection = nil }
+                }
+            }
     }
 }
 

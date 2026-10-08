@@ -16,15 +16,14 @@ struct AcknowledgementsView: View {
     private static let components = [
         Component(id: "text",
                   name: "clip-ViT-B-32-multilingual-v1",
-                  use: "Understands search queries in many languages, to find pictures by what they show.",
-                  notice: "By the Sentence-Transformers project (Nils Reimers and Iryna Gurevych, UKP Lab). "
-                      + "Modified for Mnemo: converted to Core ML and quantized to 8 bits.",
+                  use: String(localized: "Understands search queries in many languages, to find pictures by what they show."),
+                  notice: String(localized: "By the Sentence-Transformers project (Nils Reimers and Iryna Gurevych, UKP Lab). Modified for Mnemo: converted to Core ML and quantized to 8 bits."),
                   license: "Apache License 2.0",
                   licenseFile: "License-Apache-2.0"),
         Component(id: "image",
                   name: "CLIP ViT-B/32",
-                  use: "Describes copied pictures so they can be searched.",
-                  notice: "Copyright © 2021 OpenAI. Modified for Mnemo: converted to Core ML and quantized to 8 bits.",
+                  use: String(localized: "Describes copied pictures so they can be searched."),
+                  notice: String(localized: "Copyright © 2021 OpenAI. Modified for Mnemo: converted to Core ML and quantized to 8 bits."),
                   license: "MIT License",
                   licenseFile: "License-MIT-OpenAI-CLIP"),
     ]
@@ -67,7 +66,7 @@ struct AcknowledgementsView: View {
 
     private static func licenseText(_ name: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return "Licence text unavailable." }
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return String(localized: "Licence text unavailable.") }
         return text
     }
 }

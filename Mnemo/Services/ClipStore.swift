@@ -130,7 +130,7 @@ final class ClipStore: ObservableObject {
 
     @discardableResult
     /// Without an explicit `language` the snippet guesses it from its content, and keeps guessing as it is edited.
-    func newSnippet(title: String = "Untitled Snippet", code: String = "", language: CodeLanguage? = nil) -> ClipItem {
+    func newSnippet(title: String = String(localized: "Untitled Snippet"), code: String = "", language: CodeLanguage? = nil) -> ClipItem {
         let item = newItem(hash: nil, source: nil)
         item.kind = .snippet
         item.title = title

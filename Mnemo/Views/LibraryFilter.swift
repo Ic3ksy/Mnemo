@@ -7,14 +7,14 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .history: "History"
-        case .pinned: "Pinned"
-        case .text: "Text"
-        case .links: "Links"
-        case .images: "Images"
-        case .files: "Files"
-        case .audio: "Music"
-        case .snippets: "Snippets"
+        case .history: String(localized: "History")
+        case .pinned: String(localized: "Pinned")
+        case .text: String(localized: "Text")
+        case .links: String(localized: "Links")
+        case .images: String(localized: "Images")
+        case .files: String(localized: "Files")
+        case .audio: String(localized: "Music")
+        case .snippets: String(localized: "Snippets")
         }
     }
 

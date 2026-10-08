@@ -95,11 +95,11 @@ final class ClipItem: NSManagedObject {
         if let title, !title.isEmpty { return title }
         switch kind {
         case .image:
-            return "Image"
+            return String(localized: "Image")
         default:
             let line = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 .split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-            return line.isEmpty ? "Empty" : String(line.prefix(120))
+            return line.isEmpty ? String(localized: "Empty") : String(line.prefix(120))
         }
     }
 

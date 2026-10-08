@@ -23,7 +23,7 @@ enum AppWindows {
     static func showSettings() {
         if settings == nil {
             let root = SettingsView().environmentObject(ClipStore.shared)
-            settings = makeWindow(title: "Mnemo Settings", root: root, style: [.titled, .closable], size: nil, autosaveName: nil)
+            settings = makeWindow(title: String(localized: "Mnemo Settings"), root: root, style: [.titled, .closable], size: nil, autosaveName: nil)
         }
         present(settings)
     }

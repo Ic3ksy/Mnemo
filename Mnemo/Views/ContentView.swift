@@ -14,16 +14,17 @@ struct ContentView: View {
                 Label {
                     Text(filter.title)
                 } icon: {
-                    Image(systemName: filter.symbol).foregroundStyle(filter.color)
+                    // History's own colour is the text colour, which a white symbol would vanish on.
+                    IconBadge(symbol: filter.symbol, color: filter == .history ? .gray : filter.color, size: 22)
                 }
                 .tag(filter)
             }
             .navigationTitle("Mnemo")
-            .navigationSplitViewColumnWidth(min: 150, ideal: 170)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180)
         } content: {
             ItemListView(filter: filter ?? .history, query: query, selection: $selection)
                 .navigationTitle((filter ?? .history).title)
-                .navigationSplitViewColumnWidth(min: 260, ideal: 320)
+                .navigationSplitViewColumnWidth(min: 300, ideal: 340)
                 .toolbar { toolbar }
         } detail: {
             if let selection, let item = try? context.existingObject(with: selection) as? ClipItem, !item.isDeleted {

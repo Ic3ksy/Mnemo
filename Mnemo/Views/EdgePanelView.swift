@@ -207,33 +207,15 @@ private struct PanelCard: View {
     @EnvironmentObject private var store: ClipStore
     @State private var isHovered = false
 
-    private static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-    private static let contentWidth = EdgePanelController.openWidth - 40
-
     var body: some View {
         Button(action: copy) {
-            VStack(alignment: .leading, spacing: 0) {
-                preview
-                caption
-                    .padding(.leading, 14)
-                    .padding(.trailing, 10)
-                    .padding(.vertical, 7)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Plain fill rather than glass: the cards sit on the panel's glass and should not stack another layer.
-            .background(.primary.opacity(isHovered ? 0.12 : 0.06), in: Self.shape)
-            .overlay(Self.shape.strokeBorder(.primary.opacity(0.08)))
-            // Coloured edge: the kind of entry is recognisable without reading the card.
-            .overlay(alignment: .leading) {
-                Rectangle().fill(item.kindColor).frame(width: 4)
-            }
-            .clipShape(Self.shape)
-            .contentShape(Self.shape)
+            ClipCard(item: item, contentWidth: EdgePanelController.openWidth - 36,
+                     isHovered: isHovered, isCopied: isCopied, hidesStatus: isHovered)
         }
         .buttonStyle(.plain)
         // Quick actions are laid over the card, not inside its button, so they get their own clicks.
         .overlay(alignment: .topTrailing) {
-            if isHovered { quickActions.padding(6) }
+            if isHovered { quickActions.padding(9) }
         }
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovered)
@@ -246,101 +228,6 @@ private struct PanelCard: View {
                 Label(item.kind == .snippet ? "Edit in Library" : "Show in Library", systemImage: "macwindow")
             }
         }
-    }
-
-    @ViewBuilder
-    private var preview: some View {
-        if item.kind == .audio {
-            audioPreview
-        } else if item.kind == .image || item.kind == .files, let image = ThumbnailCache.image(for: item) {
-            let aspect = CGFloat(image.width) / CGFloat(max(image.height, 1))
-            let height = min(210, max(90, Self.contentWidth / aspect))
-            // Inset from the card's edges so the coloured edge stays on the card background, whatever the picture.
-            Color.black.opacity(0.18)
-                .frame(height: height)
-                .overlay(Image(decorative: image, scale: 1).resizable().scaledToFit())
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .padding(.leading, 12)
-                .padding([.top, .trailing], 8)
-        } else if item.kind != .image {
-            Text(item.kind == .snippet || item.kind == .files ? item.displayTitle : item.previewText)
-                .font(item.codeLanguage == nil ? .callout : .system(.caption, design: .monospaced))
-                .lineLimit(item.codeLanguage == nil ? 3 : 5)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 14)
-                .padding(.trailing, 10)
-                .padding(.top, 9)
-        }
-    }
-
-    private var audioPreview: some View {
-        let tracks = MusicTrack.tracks(for: item)
-        return HStack(spacing: 10) {
-            Group {
-                if let image = ThumbnailCache.image(for: item) {
-                    Image(decorative: image, scale: 1).resizable()
-                } else {
-                    Image(systemName: "music.note")
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.primary.opacity(0.08))
-                }
-            }
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.displayTitle).font(.callout.weight(.semibold))
-                if let first = tracks.first {
-                    Text(first.subtitle).font(.caption).foregroundStyle(.secondary)
-                    if tracks.count == 1, let duration = first.formattedDuration {
-                        Text(duration).font(.caption).foregroundStyle(.tertiary).monospacedDigit()
-                    }
-                }
-            }
-            .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.leading, 12)
-        .padding([.top, .trailing], 8)
-    }
-
-    private var caption: some View {
-        HStack(spacing: 5) {
-            Image(systemName: item.kindSymbol).foregroundStyle(item.kindColor)
-            if item.kind == .files {
-                Text("\(item.filePaths.count) files")
-            }
-            // Under a picture the names are the only text on the card; elsewhere the preview already shows them.
-            if item.kind != .audio, item.thumbnailData != nil, let title = item.title, !title.isEmpty {
-                Text(title).truncationMode(.middle)
-            }
-            if let language = item.codeLanguage, language != .plain {
-                Text(language.displayName)
-            }
-            if let icon = AppIconCache.icon(for: item.sourceBundleID) {
-                Image(nsImage: icon)
-                    .resizable()
-                    .frame(width: 16, height: 16)
-            }
-            if let source = item.sourceApp {
-                Text(source)
-            }
-            if let date = item.createdAt {
-                Text(date, format: .relative(presentation: .named))
-            }
-            Spacer(minLength: 0)
-            if isCopied {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            }
-            if item.isPinned {
-                Image(systemName: "pin.fill").foregroundStyle(.orange)
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
     }
 
     private var quickActions: some View {
@@ -362,7 +249,7 @@ private struct PanelCard: View {
 
 /// Decoded card previews, so scrolling does not decode the same JPEG again and again.
 @MainActor
-private enum ThumbnailCache {
+enum ThumbnailCache {
     private static let cache = NSCache<NSData, CGImage>()
 
     static func image(for item: ClipItem) -> CGImage? {
@@ -376,7 +263,7 @@ private enum ThumbnailCache {
 
 /// Icons of the apps content was copied from. Apps that are no longer installed simply have none.
 @MainActor
-private enum AppIconCache {
+enum AppIconCache {
     private static let cache = NSCache<NSString, NSImage>()
     private static var missing = Set<String>()
 
@@ -393,7 +280,7 @@ private enum AppIconCache {
     }
 }
 
-private extension View {
+extension View {
     /// Liquid Glass where the system has it (macOS 26+), the classic material before.
     @ViewBuilder
     func panelGlass(in shape: some InsettableShape) -> some View {
@@ -404,7 +291,9 @@ private extension View {
                 .overlay(shape.strokeBorder(.separator))
         }
     }
+}
 
+private extension View {
     @ViewBuilder
     func quickActionStyle() -> some View {
         if #available(macOS 26.0, *) {

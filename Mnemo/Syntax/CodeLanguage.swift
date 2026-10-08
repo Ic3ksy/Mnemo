@@ -8,7 +8,7 @@ enum CodeLanguage: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .plain: "Plain Text"
+        case .plain: String(localized: "Plain Text")
         case .cpp: "C++"
         case .csharp: "C#"
         case .css: "CSS"
