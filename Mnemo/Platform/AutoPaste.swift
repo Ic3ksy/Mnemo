@@ -19,6 +19,25 @@ enum AutoPaste {
         }
     }
 
+    @MainActor private static var didRequestAccess = false
+
+    /// Closes the window the item was picked in, then pastes into the app the user was working in.
+    /// Without the Accessibility permission the item is only copied, and the system prompt is shown once.
+    @MainActor
+    static func paste(afterClosing close: (@escaping @MainActor @Sendable () -> Void) -> Void) {
+        guard isTrusted else {
+            if !didRequestAccess {
+                didRequestAccess = true
+                requestAccess()
+            }
+            return
+        }
+        close {
+            // Leave the front app a moment to become key again before the keystroke arrives.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { paste() }
+        }
+    }
+
     static func paste() {
         let source = CGEventSource(stateID: .combinedSessionState)
         for keyDown in [true, false] {

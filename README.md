@@ -23,7 +23,7 @@ La configuration Debug tourne sans compte développeur.
 | --- | --- |
 | `Model/` | Entité Core Data `ClipItem` (modèle défini en code, migrations dans `Persistence`) |
 | `Services/` | `ClipStore` : capture, déduplication, épinglage, snippets, purge |
-| `Platform/` | Panneau latéral (`EdgePanelController`), surveillance du presse-papiers, raccourci ⌃⌥⌘V, fenêtres |
+| `Platform/` | Panneau latéral (`EdgePanelController`), popin au pointeur (`CursorPopinController`), surveillance du presse-papiers, raccourci ⌃⌥⌘V, fenêtres |
 | `AI/` | Embeddings, description des images (Vision), classement hybride mot-clé + sémantique |
 | `Syntax/` | Détection de langage et coloration syntaxique |
 | `Views/` | Contenu du panneau latéral, bibliothèque (édition des snippets), réglages |

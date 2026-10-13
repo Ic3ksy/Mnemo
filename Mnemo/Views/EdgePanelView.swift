@@ -5,12 +5,18 @@ import SwiftUI
 struct EdgePanelView: View {
     @EnvironmentObject private var state: EdgePanelState
 
+    private static let host = PanelHost(
+        width: EdgePanelController.openWidth,
+        close: { EdgePanelController.shared.close() },
+        paste: { EdgePanelController.shared.pasteIntoFrontApp() }
+    )
+
     private var alignment: Alignment { state.edge == .right ? .leading : .trailing }
 
     var body: some View {
         ZStack(alignment: alignment) {
             if state.isOpen {
-                EdgePanelContent()
+                ClipPanelContent(host: Self.host)
                     .frame(width: EdgePanelController.openWidth)
                     .frame(maxHeight: .infinity)
                     .panelGlass(in: shape(radius: 20))
@@ -35,7 +41,17 @@ struct EdgePanelView: View {
     }
 }
 
-private struct EdgePanelContent: View {
+/// What the clipboard list needs from the window showing it: the edge panel or the popin at the pointer.
+struct PanelHost {
+    let width: CGFloat
+    let close: @MainActor () -> Void
+    /// Closes the window and pastes the current clipboard into the app the user was working in.
+    let paste: @MainActor () -> Void
+}
+
+/// Search field, tabs, cards and footer shared by the edge panel and the popin.
+struct ClipPanelContent: View {
+    let host: PanelHost
     @EnvironmentObject private var store: ClipStore
     @Environment(\.managedObjectContext) private var context
     @AppStorage(SettingsKey.capturePaused) private var capturePaused = false
@@ -93,7 +109,7 @@ private struct EdgePanelContent: View {
             footer
         }
         .onAppear { searchFocused = true }
-        .onExitCommand { EdgePanelController.shared.close() }
+        .onExitCommand { host.close() }
         .task(id: "\(filter.rawValue)|\(trimmedQuery)") {
             let query = trimmedQuery
             guard !query.isEmpty else { return }
@@ -123,7 +139,7 @@ private struct EdgePanelContent: View {
             }
             .help(capturePaused ? "Resume Capture" : "Pause Capture")
             Spacer()
-            // Two clicks to clear: a dialog would not survive the panel closing when the pointer leaves it.
+            // Two clicks to clear: a dialog would take the keyboard and close the panel or the popin under it.
             Button {
                 if confirmingClear { store.clearHistory() }
                 confirmingClear.toggle()
@@ -154,10 +170,10 @@ private struct EdgePanelContent: View {
     }
 
     private func row(_ item: ClipItem) -> some View {
-        PanelCard(item: item, isCopied: copied == item.objectID) {
+        PanelCard(item: item, contentWidth: host.width - 36, isCopied: copied == item.objectID) {
             store.copyToPasteboard(item)
             copied = item.objectID
-            if UserDefaults.standard.pasteOnClick { EdgePanelController.shared.pasteIntoFrontApp() }
+            if UserDefaults.standard.pasteOnClick { host.paste() }
         }
     }
 
@@ -202,6 +218,7 @@ private struct RecentRows<Row: View>: View {
 /// right-click for the other actions.
 private struct PanelCard: View {
     @ObservedObject var item: ClipItem
+    let contentWidth: CGFloat
     let isCopied: Bool
     let copy: () -> Void
     @EnvironmentObject private var store: ClipStore
@@ -209,7 +226,7 @@ private struct PanelCard: View {
 
     var body: some View {
         Button(action: copy) {
-            ClipCard(item: item, contentWidth: EdgePanelController.openWidth - 36,
+            ClipCard(item: item, contentWidth: contentWidth,
                      isHovered: isHovered, isCopied: isCopied, hidesStatus: isHovered)
         }
         .buttonStyle(.plain)

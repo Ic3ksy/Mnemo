@@ -32,7 +32,6 @@ final class EdgePanelController {
     private var clickMonitor: Any?
     private var pendingClose: DispatchWorkItem?
     private var finishClose: DispatchWorkItem?
-    private var didRequestAccess = false
 
     func install(store: ClipStore) {
         guard panel == nil else { return }
@@ -71,10 +70,6 @@ final class EdgePanelController {
         center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.edgeSettingChanged() }
         }
-    }
-
-    func toggle() {
-        if state.isOpen { close() } else { open(makeKey: true) }
     }
 
     // The window itself is never animated: resizing it while SwiftUI lays the content out again made text
@@ -130,19 +125,8 @@ final class EdgePanelController {
     }
 
     /// Closes the panel and pastes the current clipboard into the app the user was working in.
-    /// Without the Accessibility permission the item is only copied, and the system prompt is shown once.
     func pasteIntoFrontApp() {
-        guard AutoPaste.isTrusted else {
-            if !didRequestAccess {
-                didRequestAccess = true
-                AutoPaste.requestAccess()
-            }
-            return
-        }
-        close {
-            // Leave the front app a moment to become key again before the keystroke arrives.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { AutoPaste.paste() }
-        }
+        AutoPaste.paste { close(completion: $0) }
     }
 
     private func mouseEntered() {

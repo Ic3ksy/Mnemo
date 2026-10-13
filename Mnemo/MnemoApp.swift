@@ -6,7 +6,7 @@ struct MnemoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // Mnemo lives in the edge panel; this scene only backs the standard ⌘, shortcut.
+        // Mnemo lives in the edge panel and the popin; this scene only backs the standard ⌘, shortcut.
         Settings {
             SettingsView()
                 .environmentObject(store)
@@ -24,7 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor?.start()
 
         EdgePanelController.shared.install(store: store)
-        HotKey.shared.handler = { EdgePanelController.shared.toggle() }
+        CursorPopinController.shared.install(store: store)
+        HotKey.shared.handler = { CursorPopinController.shared.toggle() }
         HotKey.shared.register()
     }
 

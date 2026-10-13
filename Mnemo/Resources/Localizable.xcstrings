@@ -221,12 +221,12 @@
         }
       }
     },
-    "Click the tab or press ⌃⌥⌘V to open the panel with the search field focused.": {
+    "Click the tab to open the panel, or press ⌃⌥⌘V to open a popup at the pointer with the search field focused.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur l’onglet ou appuyez sur ⌃⌥⌘V pour ouvrir le panneau avec le champ de recherche actif."
+            "value": "Cliquez sur l’onglet pour ouvrir le panneau, ou appuyez sur ⌃⌥⌘V pour ouvrir une popin au niveau du pointeur avec le champ de recherche actif."
           }
         }
       }

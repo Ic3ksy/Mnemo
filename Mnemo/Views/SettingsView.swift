@@ -26,7 +26,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle("Open when the pointer touches the tab", isOn: $openOnHover)
-                Text("Click the tab or press ⌃⌥⌘V to open the panel with the search field focused.")
+                Text("Click the tab to open the panel, or press ⌃⌥⌘V to open a popup at the pointer with the search field focused.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Paste into the active app when clicking an item", isOn: $pasteOnClick)
