@@ -167,7 +167,9 @@ final class EdgePanelController {
     }
 
     private final class Panel: NSPanel {
-        override var canBecomeKey: Bool { true }
+        // Only while open: when the popin closes, AppKit would otherwise hand the keyboard to the collapsed
+        // tab instead of the user's app, and the pasted ⌘V would land here and beep.
+        override var canBecomeKey: Bool { EdgePanelController.shared.state.isOpen }
     }
 }
 
